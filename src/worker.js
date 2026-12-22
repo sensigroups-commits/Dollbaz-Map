@@ -111,9 +111,9 @@ async function buildMap(env, viewerId) {
 
 /** Which of the three signs a player lives under. Edit the thresholds freely. */
 export function districtOf(size) {
-  if (size >= 30) return 'dolbazan';
-  if (size >= 5) return 'dudulestan';
-  return 'chucholestan';
+  if (size >= 100) return 'chucholestan';
+  if (size >= 50) return 'dudulestan';
+  return 'dolbazan'; // under 50 cm, including brand-new players
 }
 
 async function hmac(key, message) {
