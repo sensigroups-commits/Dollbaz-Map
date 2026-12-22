@@ -245,3 +245,17 @@ svg { width: 1.45rem; height: 1.45rem; flex: none; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* ---------- leaderboard ---------- */
+.board__title { display: flex; align-items: center; gap: var(--s-3); font-size: var(--t-l); font-weight: normal; padding-left: 3rem; }
+.board__title img { width: 2.6rem; height: 2.6rem; }
+.results.board { max-height: 48vh; overscroll-behavior: contain; }
+.board button { display: grid; grid-template-columns: 2.1rem 2rem 1fr auto; align-items: center; }
+.board svg { width: 1.6rem; height: 1.6rem; color: #6fdc55; }
+.board .is-1 svg { color: #ffd23f; width: 2rem; height: 2rem; }
+.board .is-2 svg { color: #dfe6f0; width: 1.8rem; height: 1.8rem; }
+.board .is-3 svg { color: #d98a4b; width: 1.7rem; height: 1.7rem; }
+.board__rank { color: var(--lavender-dim); }
+.board__name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.board__size { color: var(--neon); font-size: var(--t-s); }
+.board .is-me { background: rgb(184 255 158 / 0.13); }
