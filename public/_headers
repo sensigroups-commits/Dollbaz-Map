@@ -1,4 +1,0 @@
-/*
-  Content-Security-Policy: default-src 'self'; script-src 'self' https://telegram.org; style-src 'self'; font-src 'self' https://cdn.jsdelivr.net; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'self' https://web.telegram.org https://*.web.telegram.org
-  X-Content-Type-Options: nosniff
-  Referrer-Policy: no-referrer
