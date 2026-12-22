@@ -1692,14 +1692,12 @@ export default {
         const thief = await getUser(env, userId);
         const victim = await getUser(env, targetId);
         if (!thief || !victim) {
-          await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/sendMessage`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ chat_id: msg.chat.id, text: "<b>❌ اطلاعات یکی از کاربران در دیتابیس پیدا نشد.</b>", parse_mode:
-
           await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/sendMessage`, {
             method: "POST",
             headers: { "content-type": "application/json" },
             body: JSON.stringify({
               chat_id: msg.chat.id,
-              text: "❌ اطلاعات یکی از کاربران در دیتابیس پیدا نشد.",
+              text: "<b>❌ اطلاعات یکی از کاربران در دیتابیس پیدا نشد.</b>",
               parse_mode: "HTML",
               reply_to_message_id: msg.message_id
             })
