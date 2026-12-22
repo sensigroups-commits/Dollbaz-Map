@@ -1,4 +1,3 @@
-کپی کل کد　index.js — UTF-8
 import { MESSAGES } from "./config.js";
 import { getTitle, getNextTitle } from "./titles.js";
 import {
