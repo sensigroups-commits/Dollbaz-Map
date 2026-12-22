@@ -1,0 +1,22 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "dol-baz-app",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    // Only /api/* runs the Worker; everything else is served straight from the edge.
+    "run_worker_first": ["/api/*"]
+  },
+  // The SAME D1 database the main bot writes to. The Mini App only ever reads it.
+  "d1_databases": [
+    { "binding": "DB", "database_name": "doll-baz-db", "database_id": "89a3205d-038e-4358-9c40-545b17a76f89" }
+  ],
+  "vars": {
+    // "false" hides every player's size except the viewer's own.
+    "SHOW_SIZES": "true"
+  },
+  "observability": { "enabled": true }
+  // BOT_TOKEN is a secret. Set it in the Cloudflare dashboard, never here.
+}
