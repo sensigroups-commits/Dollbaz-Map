@@ -1,4 +1,4 @@
-import { handleMapRequest } from "./map.js";
+کپی کل کد　index.js — UTF-8
 import { MESSAGES } from "./config.js";
 import { getTitle, getNextTitle } from "./titles.js";
 import {
@@ -214,25 +214,7 @@ async function transferClanLeadership(env, chatId, oldLeaderId) {
 
 export default {
   async fetch(request, env, ctx) {
-    if (request.method === "GET") {
-      const { pathname } = new URL(request.url);
-      if (pathname === "/api/map") return handleMapRequest(request, env);
-      if (pathname.startsWith("/api/")) {
-        return new Response(JSON.stringify({ error: "not_found" }), {
-          status: 404,
-          headers: { "content-type": "application/json; charset=utf-8" }
-        });
-      }
-      if (pathname === "/health") {
-        return new Response("ربات دول باز در حال کار است ✅", {
-          headers: { "content-type": "text/plain; charset=utf-8" }
-        });
-      }
-      if (env.ASSETS) return env.ASSETS.fetch(request);
-      return new Response("ربات دول باز در حال کار است ✅", {
-        headers: { "content-type": "text/plain; charset=utf-8" }
-      });
-    }
+    if (request.method === "GET") return new Response("ربات دول باز در حال کار است ✅", { headers: { "content-type": "text/plain; charset=utf-8" } });
 
     try {
       const update = await request.json();
@@ -1712,3 +1694,37 @@ export default {
         const victim = await getUser(env, targetId);
         if (!thief || !victim) {
           await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/sendMessage`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ chat_id: msg.chat.id, text: "<b>❌ اطلاعات یکی از کاربران در دیتابیس پیدا نشد.</b>", parse_mode:
+
+          await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/sendMessage`, {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({
+              chat_id: msg.chat.id,
+              text: "❌ اطلاعات یکی از کاربران در دیتابیس پیدا نشد.",
+              parse_mode: "HTML",
+              reply_to_message_id: msg.message_id
+            })
+          });
+          return new Response("OK");
+        }
+
+        // ادامه منطق /robin در نسخه ZIP موجود نبود؛ برای جلوگیری از تغییر
+        // ناخواسته موجودی کاربران، اجرای این دستور موقتاً متوقف می‌شود.
+        await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/sendMessage`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            chat_id: msg.chat.id,
+            text: "⚠️ دستور رابین‌دول در حال حاضر موقتاً غیرفعال است.",
+            reply_to_message_id: msg.message_id
+          })
+        });
+      }
+
+      return new Response("OK");
+    } catch (error) {
+      console.error("Webhook error:", error);
+      return new Response("Internal Server Error", { status: 500 });
+    }
+  }
+};
