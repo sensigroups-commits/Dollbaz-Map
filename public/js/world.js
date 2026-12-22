@@ -23,13 +23,25 @@ export const DISTRICTS = {
   },
 };
 
-const PARKS = [[470, 1010, 120], [1500, 1700, 135], [1650, 420, 105], [520, 2330, 100]];
+const PARKS = [[700, 1248, 88], [1270, 1525, 82], [1570, 420, 86], [580, 2180, 88]];
 
-const ROADS = [ // highways linking the islands
-  [[520, 780], [560, 1120], [900, 1300], [1330, 1320], [1620, 1500], [1500, 1900], [1100, 2130], [700, 2180], [330, 2090]],
-  [[1420, 300], [1370, 720], [1200, 1060], [930, 1280], [610, 1470], [520, 1760], [590, 2040], [820, 2440]],
-  [[120, 1420], [500, 1330], [900, 1300]],
-  [[1330, 1320], [1850, 1270]],
+/** Central plaza of دول بازان: the trophy stands where the two avenues cross. */
+export const TROPHY = { x: 990, y: 1380, r: 92 };
+
+/*
+ * Road network. Every avenue and bridge starts and ends ON a straight stretch of
+ * another road, so there are no dead ends. Keep that rule when editing.
+ */
+const RINGS = [
+  [[1180, 300], [1660, 320], [1700, 700], [1200, 760]],
+  [[420, 1060], [1560, 1270], [1560, 1650], [420, 1540]],
+  [[380, 2010], [1190, 2130], [1050, 2280], [420, 2300]],
+];
+const STREETS = [
+  [[1420, 310], [1450, 730]], [[1190, 530], [1680, 510]],   // چوچولستان
+  [[990, 1165], [990, 1595]], [[420, 1300], [1560, 1460]],  // دول بازان
+  [[785, 2070], [735, 2290]],                               // دودولستان
+  [[1450, 730], [1275, 1217.5]], [[1190, 530], [650, 1102.4]], [[650, 1562.2], [785, 2070]], // bridges
 ];
 
 /* ---------- small deterministic helpers ---------- */
@@ -60,15 +72,27 @@ function polygon(points) {
   p.closePath();
   return p;
 }
-function curve(points) {
-  const p = new Path2D();
-  p.moveTo(...points[0]);
-  for (let i = 1; i < points.length - 1; i++) {
-    const [x, y] = points[i], [nx, ny] = points[i + 1];
-    p.quadraticCurveTo(x, y, (x + nx) / 2, (y + ny) / 2);
-  }
-  p.lineTo(...points.at(-1));
-  return p;
+/** Closed polygon with rounded corners, returned as points so we can also measure it. */
+function roundRing(corners, r = 90) {
+  const out = [];
+  corners.forEach((c, i) => {
+    const toward = (other) => {
+      const t = r / Math.hypot(other[0] - c[0], other[1] - c[1]);
+      return [c[0] + (other[0] - c[0]) * t, c[1] + (other[1] - c[1]) * t];
+    };
+    const a = toward(corners.at(i - 1)), b = toward(corners[(i + 1) % corners.length]);
+    for (let k = 0; k <= 10; k++) {
+      const t = k / 10, u = 1 - t;
+      out.push([0, 1].map((d) => u * u * a[d] + 2 * u * t * c[d] + t * t * b[d]));
+    }
+  });
+  out.push(out[0]);
+  return out;
+}
+function distToSegment([x, y], [ax, ay], [bx, by]) {
+  const dx = bx - ax, dy = by - ay;
+  const t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1)));
+  return Math.hypot(x - ax - dx * t, y - ay - dy * t);
 }
 
 /* ---------- pre-baked geometry ---------- */
@@ -96,7 +120,12 @@ const GEOMETRY = Object.entries(DISTRICTS).map(([id, d]) => {
   return { id, d, path: polygon(d.shape), blocks, windows };
 });
 
-const ROAD_PATHS = ROADS.map(curve);
+const ROADS = [...RINGS.map((ring) => roundRing(ring)), ...STREETS];
+const ROAD_NET = new Path2D();
+ROADS.forEach((points) => points.forEach(([x, y], i) => (i ? ROAD_NET.lineTo(x, y) : ROAD_NET.moveTo(x, y))));
+
+const onRoad = (p) => ROADS.some((pts) => pts.some((b, i) => i && distToSegment(p, pts[i - 1], b) < 27));
+const onPlaza = ([x, y]) => Math.hypot(x - TROPHY.x, y - TROPHY.y) < TROPHY.r + 26;
 
 /** Static layer. `detail` is switched off for the radar and when zoomed far out. */
 export function drawCity(ctx, detail) {
@@ -110,12 +139,6 @@ export function drawCity(ctx, detail) {
       ctx.stroke(path);
     }
   });
-
-  // bridges go under the land, so only the over-water part shows
-  ctx.lineCap = 'round';
-  ctx.strokeStyle = '#7b55b8';
-  ctx.lineWidth = 36;
-  ROAD_PATHS.forEach((p) => ctx.stroke(p));
 
   GEOMETRY.forEach(({ d, path, blocks, windows }) => {
     ctx.save();
@@ -148,14 +171,26 @@ export function drawCity(ctx, detail) {
     ctx.setLineDash([]);
   });
 
-  ROAD_PATHS.forEach((p) => {
-    ctx.strokeStyle = '#12061f'; ctx.lineWidth = 28; ctx.stroke(p);
-    ctx.strokeStyle = '#c4b0e8'; ctx.lineWidth = 15; ctx.stroke(p);
-    if (detail) {
-      ctx.strokeStyle = '#4fae3c'; ctx.lineWidth = 3;
-      ctx.setLineDash([22, 20]); ctx.stroke(p); ctx.setLineDash([]);
-    }
-  });
+  // All casings first, then all asphalt: junctions merge instead of overlapping.
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = '#12061f'; ctx.lineWidth = 34; ctx.stroke(ROAD_NET);
+  ctx.strokeStyle = '#c4b0e8'; ctx.lineWidth = 22; ctx.stroke(ROAD_NET);
+  if (detail) {
+    ctx.strokeStyle = '#3b2163'; ctx.lineWidth = 3;
+    ctx.setLineDash([18, 20]); ctx.stroke(ROAD_NET); ctx.setLineDash([]);
+  }
+
+  // roundabout plaza
+  const { x, y, r } = TROPHY;
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fillStyle = '#2a1648'; ctx.fill();
+  ctx.strokeStyle = '#12061f'; ctx.lineWidth = 34; ctx.stroke();
+  ctx.strokeStyle = '#c4b0e8'; ctx.lineWidth = 22; ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(x, y, r - 30, 0, Math.PI * 2);
+  ctx.strokeStyle = '#ffd66b'; ctx.lineWidth = 4; ctx.stroke();
 }
 
 /** Candidate homes on a jittered grid, tightened until everyone fits. */
@@ -168,10 +203,10 @@ function homes(shape, needed) {
       for (let x = Math.min(...xs) + (row % 2) * step * 0.5; x < Math.max(...xs); x += step) {
         const p = [x + (rand() - 0.5) * step * 0.45, y + (rand() - 0.5) * step * 0.45];
         const m = 30; // keep clear of the shore
-        if ([[-m, 0], [m, 0], [0, -m], [0, m]].every(([dx, dy]) => inside([p[0] + dx, p[1] + dy], shape))) out.push(p);
+        if ([[-m, 0], [m, 0], [0, -m], [0, m]].every(([dx, dy]) => inside([p[0] + dx, p[1] + dy], shape)) && !onRoad(p) && !onPlaza(p)) out.push(p);
       }
     }
-    if (out.length >= needed * 1.15 || step < 14) return { points: out, step };
+    if (out.length >= needed * 1.15 || step < 12) return { points: out, step };
   }
 }
 

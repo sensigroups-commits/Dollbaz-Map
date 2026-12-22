@@ -16,11 +16,11 @@ export async function loadMap() {
 function demoData() {
   const names = ['آرش', 'کامی', 'پدرام', 'سامان', 'مهراد', 'نیما', 'بابک', 'شایان', 'رامین', 'فرزاد'];
   const players = Array.from({ length: 180 }, (_, i) => {
-    const size = Math.round((110 * (1 - i / 180) ** 2.2 - 1) * 2) / 2;
+    const size = Math.round((150 * (1 - i / 180) ** 2.4) * 2) / 2;
     return {
       key: `demo-${(i * 7919) % 10007}`, name: `${names[i % names.length]} ${i + 1}`, size, rank: i + 1,
       vip: i % 17 === 0, me: i === 41,
-      district: size >= 30 ? 'dolbazan' : size >= 5 ? 'dudulestan' : 'chucholestan',
+      district: size >= 100 ? 'chucholestan' : size >= 50 ? 'dudulestan' : 'dolbazan',
     };
   });
   return { total: players.length, registered: true, players };

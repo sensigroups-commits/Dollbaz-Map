@@ -1,4 +1,4 @@
-import { WORLD, DISTRICTS, drawCity, settle } from './world.js';
+import { WORLD, DISTRICTS, TROPHY, drawCity, settle } from './world.js';
 import { createCamera } from './camera.js';
 import { loadMap, isDemo } from './api.js';
 import { boot, haptic, backButton } from './telegram.js';
@@ -25,6 +25,15 @@ const sprites = Object.fromEntries(['eggplant', 'eggplant-vip', 'eggplant-me'].m
   img.src = `/icons/${name}.svg`;
   return [name, img];
 }));
+const trophy = new Image();
+trophy.src = '/icons/trophy.svg';
+let trophyScale = 1; // follows the eggplants of دول بازان so it stays a bit larger
+const trophySize = () => Math.max(48 * trophyScale * 1.4, 22 / camera.z);
+const hitsTrophy = (sx, sy) => {
+  const [x, y] = camera.toWorld(sx, sy);
+  return Math.hypot(x - TROPHY.x, y - TROPHY.y) < Math.max(trophySize() * 0.6, 24 / camera.z);
+};
+
 const spriteOf = (p) => (p.me ? 'eggplant-me' : p.vip ? 'eggplant-vip' : 'eggplant');
 
 let players = [];
@@ -42,11 +51,12 @@ const invalidate = () => {
 const camera = createCamera(canvas, WORLD, {
   onChange: invalidate,
   onTap: (x, y) => {
+    if (hitsTrophy(x, y)) return openBoard();
     const hit = pick(x, y);
     if (hit) select(hit);
     else closeSheets();
   },
-  onHover: (x, y) => canvas.classList.toggle('is-hovering', Boolean(pick(x, y))),
+  onHover: (x, y) => canvas.classList.toggle('is-hovering', hitsTrophy(x, y) || Boolean(pick(x, y))),
 });
 
 /** Eggplant height in world units; never smaller than 13px on screen. */
@@ -101,6 +111,11 @@ function render() {
     }
   }
 
+  const t = trophySize();
+  ctx.imageSmoothingEnabled = false; // keep the pixel art crisp
+  ctx.drawImage(trophy, TROPHY.x - t / 2, TROPHY.y - t / 2, t, t);
+  ctx.imageSmoothingEnabled = true;
+
   placeSigns();
   drawRadar();
 }
@@ -142,6 +157,7 @@ function drawRadar() {
   radarCtx.strokeStyle = '#fff';
   radarCtx.lineWidth = 1.5 * dpr;
   radarCtx.strokeRect(l * sx, t * sy, (r - l) * sx, (b - t) * sy);
+  radarCtx.drawImage(trophy, TROPHY.x * sx - 6 * dpr, TROPHY.y * sy - 6 * dpr, 12 * dpr, 12 * dpr);
   const me = players.find((p) => p.me);
   if (me) {
     radarCtx.fillStyle = '#ffd66b';
@@ -167,7 +183,7 @@ function openSheet(id) {
 }
 
 function closeSheets() {
-  $('#card').hidden = $('#search').hidden = true;
+  $('#card').hidden = $('#search').hidden = $('#top').hidden = true;
   selected = null;
   setBack(false);
   invalidate();
@@ -191,6 +207,29 @@ function select(p) {
   $('#cardDistrict').textContent = DISTRICTS[p.district].name;
   haptic('select');
   invalidate();
+}
+
+/** Top 50 by size, the same ordering as the bot's /top. */
+function openBoard() {
+  openSheet('#top');
+  const span = (cls, text) => Object.assign(document.createElement('span'), { className: cls, textContent: text });
+  const rows = players.filter((p) => p.rank <= 50).sort((a, b) => a.rank - b.rank).map((p) => {
+    const li = document.createElement('li');
+    const btn = document.createElement('button');
+    btn.className = `is-${p.rank}${p.me ? ' is-me' : ''}`;
+    const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+    use.setAttribute('href', `/icons/sprite.svg#${p.rank <= 3 ? 'crown' : 'cap'}`);
+    icon.setAttribute('aria-hidden', 'true');
+    icon.append(use);
+    btn.append(span('board__rank', fa(p.rank)), icon, span('board__name', p.name), span('board__size', p.size === null ? '' : `${fa(p.size)} سانت`));
+    btn.onclick = () => focusOn(p);
+    li.append(btn);
+    return li;
+  });
+  $('#board').replaceChildren(...rows);
+  $('#board').scrollTop = 0;
+  haptic('medium');
 }
 
 /** Centre on a player, nudged up so the card does not cover them. */
@@ -298,6 +337,7 @@ async function refresh(first) {
     data.players.forEach((p) => (p.name = clean(p.name)));
     closeSheets();
     players = settle(data.players);
+    trophyScale = players.find((p) => p.district === 'dolbazan')?.scale ?? 1;
     $('#total').textContent = `${fa(data.total)} بادمجون در شهر`;
     for (const sign of document.querySelectorAll('.sign')) {
       const n = players.filter((p) => p.district === sign.dataset.district).length;
@@ -326,6 +366,6 @@ dirty = false;
 new ResizeObserver(resize).observe(canvas);
 resize();
 camera.z = camera.min * 2;
-Promise.all(Object.values(sprites).map((img) => img.decode().catch(() => {})))
+Promise.all([trophy, ...Object.values(sprites)].map((img) => img.decode().catch(() => {})))
   .then(() => refresh(true));
 document.fonts?.load('1rem DolYekan').then(invalidate).catch(() => {});
