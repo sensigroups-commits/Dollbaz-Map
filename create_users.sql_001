@@ -1,0 +1,9 @@
+CREATE TABLE IF NOT EXISTS users (
+  id INTEGER PRIMARY KEY,
+  username TEXT NOT NULL,
+  size REAL DEFAULT 1,
+  last_grow INTEGER DEFAULT 0,
+  duel_count INTEGER DEFAULT 0,
+  last_duel INTEGER DEFAULT 0,
+  plan TEXT DEFAULT 'free'
+);
